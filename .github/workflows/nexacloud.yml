@@ -57,7 +57,11 @@ jobs:
           res=$(curl --fail-with-body -sS -X POST "https://app.nexaclouds.online/api/deploy/notes-board/server?image=1" -H "Authorization: Bearer $OIDC")
           id=$(echo "$res" | jq -r .deploymentId)
           echo "Sending the image to NexaCloud (deployment $id)"
-          docker save nexacloud-app:build | gzip -1 | curl --fail-with-body -sS -X POST -T - "$(echo "$res" | jq -r .uploadUrl)" -H "x-nc-deployment: $id" -H "x-nc-ticket: $(echo "$res" | jq -r .ticket)" -H "x-nc-config: $CFG" -H "content-type: application/gzip"
+          IMG="$RUNNER_TEMP/nc-image.tar.gz"
+          docker save nexacloud-app:build | gzip -1 > "$IMG"
+          gzip -t "$IMG"
+          tar -tzf "$IMG" > /dev/null
+          curl --fail-with-body -sS -X POST -T "$IMG" "$(echo "$res" | jq -r .uploadUrl)" -H "x-nc-deployment: $id" -H "x-nc-ticket: $(echo "$res" | jq -r .ticket)" -H "x-nc-config: $CFG" -H "content-type: application/gzip"
           echo
           for i in $(seq 1 60); do
             sleep 5
